@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LeaseReader — AI Rental Agreement Analyser for Bangalore Tenants</title>
+  <meta name="description" content="LeaseReader uses AI to analyse your Bangalore rental agreement in seconds. Spot red flags, missing clauses, and know your tenant rights under Karnataka law.">
+  <meta name="keywords" content="rental agreement, Bangalore, tenant rights, lease analyser, Karnataka Rent Control Act, AI legal assistant">
+  <meta name="theme-color" content="#0A0F2C">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📄</text></svg>">
+  <link rel="stylesheet" href="/css/styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+
+<!-- ═══ AMBIENT LAYER ═══ -->
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+<div class="grid-pattern"></div>
+<div id="particles-canvas"></div>
+
+<!-- ═══ NAVIGATION ═══ -->
+<nav class="nav" id="nav">
+  <div class="nav-inner">
+    <a href="#" class="nav-logo" id="logo-link">
+      <div class="nav-logo-icon">📄</div>
+      <div class="nav-logo-text">Lease<span>Reader</span></div>
+    </a>
+    <div class="nav-actions">
+      <div id="server-status" style="display:flex;align-items:center;gap:6px;font-size:0.75rem;color:var(--text-dim);margin-right:4px;">
+        <span class="status-dot" id="status-dot"></span>
+        <span id="status-label">Connecting...</span>
+      </div>
+      <button class="btn-nav" id="nav-history-btn" style="display:none" onclick="showHistoryView()">📊 History</button>
+      <button class="btn-nav" id="nav-new-btn" style="display:none" onclick="resetApp()">✚ New</button>
+
+    </div>
+  </div>
+</nav>
+
+
+
+<!-- ═══ LOADING OVERLAY ═══ -->
+<div class="loader-overlay" id="loader">
+  <div class="spinner"></div>
+  <div class="loader-title" id="loader-title">Reading your agreement...</div>
+  <div class="loader-sub">This usually takes 15–30 seconds</div>
+  <div class="steps">
+    <div class="step" id="s1"><div class="step-dot">1</div><span>Extracting text from document</span></div>
+    <div class="step" id="s2"><div class="step-dot">2</div><span>Sending to Gemini AI</span></div>
+    <div class="step" id="s3"><div class="step-dot">3</div><span>Analysing clauses &amp; risks</span></div>
+    <div class="step" id="s4"><div class="step-dot">4</div><span>Building your report</span></div>
+  </div>
+</div>
+
+<!-- ═══ TOASTS ═══ -->
+<div class="toasts" id="toasts"></div>
+
+<!-- ═══════════════════════════════════════
+     HERO SECTION
+     ═══════════════════════════════════════ -->
+<section class="hero" id="hero">
+  <div class="container" style="display:flex;flex-direction:column;align-items:center;">
+    <div class="hero-eyebrow">
+      <span class="status-dot online"></span>
+      Powered by Google Gemini AI · 100% Free
+    </div>
+
+    <h1>Know what you're signing<br><span class="grad">before it's too late</span></h1>
+
+    <p class="hero-sub">
+      AI analyses your <strong>Bangalore rental agreement</strong> in 30 seconds.
+      Spot red flags, missing clauses, and know your rights under Karnataka tenancy law.
+    </p>
+
+    <!-- Upload -->
+    <div class="upload-wrapper">
+      <div class="upload-zone" id="drop-zone">
+        <div class="upload-gfx">📤</div>
+        <div class="upload-title">Drop your rental agreement here</div>
+        <div class="upload-desc">or click to browse files</div>
+        <div class="upload-tags">
+          <span class="tag">.PDF</span>
+          <span class="tag">Max 10 MB</span>
+        </div>
+        <input type="file" id="file-input" accept=".pdf">
+      </div>
+    </div>
+
+    <!-- File bar -->
+    <div class="file-bar" id="file-bar">
+      <div class="file-bar-icon">📄</div>
+      <div class="file-bar-info">
+        <div class="file-bar-name" id="f-name">agreement.pdf</div>
+        <div class="file-bar-meta" id="f-meta">245 KB</div>
+      </div>
+      <button class="file-bar-remove" onclick="removeFile()" title="Remove">✕</button>
+    </div>
+
+    <!-- Divider -->
+    <div class="divider"><span>or paste text</span></div>
+
+    <!-- Textarea -->
+    <div class="paste-wrap">
+      <textarea class="paste-area" id="paste-area" placeholder="Paste your rental agreement text here...&#10;&#10;Tip: Copy text from a PDF, Word document, or email and paste it directly."></textarea>
+    </div>
+
+    <!-- API Key Input (shown when server has no valid key) -->
+    <div class="paste-wrap" id="key-bar" style="display:none;">
+      <div style="display:flex;align-items:center;gap:10px;background:var(--bg-card);border:1px solid var(--border-glass);border-radius:var(--radius-md);padding:6px 8px;backdrop-filter:blur(16px);">
+        <span style="font-size:20px;padding-left:8px;">🔑</span>
+        <input type="password" id="key-input" placeholder="Paste your Gemini API key here (starts with AIzaSy...)"
+               style="flex:1;background:transparent;border:none;color:var(--text-primary);font-family:var(--font-mono);font-size:0.84rem;padding:10px 4px;outline:none;">
+        <button onclick="toggleKeyVis()" id="eye-btn"
+                style="background:none;border:none;color:var(--text-dim);cursor:pointer;font-size:16px;padding:6px;">👁</button>
+        <button onclick="saveKey()"
+                style="background:linear-gradient(135deg,var(--primary),#9333EA);color:white;border:none;padding:8px 18px;border-radius:var(--radius-full);font-family:var(--font-sans);font-size:0.8rem;font-weight:700;cursor:pointer;white-space:nowrap;">Save</button>
+      </div>
+      <div style="text-align:center;margin-top:8px;">
+        <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener"
+           style="color:var(--secondary);font-size:0.8rem;font-weight:600;text-decoration:none;">
+          Get your free Gemini API key → aistudio.google.com/app/apikey ↗
+        </a>
+      </div>
+    </div>
+
+    <!-- CTA -->
+    <div class="cta-wrap">
+      <button class="btn-cta" id="analyse-btn" onclick="startAnalysis()">
+        <span>🔍</span> Analyse Agreement
+      </button>
+    </div>
+
+    <!-- Features -->
+    <div class="features-row">
+      <div class="feat"><span class="feat-icon">🛡</span> Red flag detection</div>
+      <div class="feat"><span class="feat-icon">📋</span> Missing clause check</div>
+      <div class="feat"><span class="feat-icon">⚖</span> Karnataka law check</div>
+      <div class="feat"><span class="feat-icon">🔒</span> 100% private &amp; secure</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     RESULTS SECTION
+     ═══════════════════════════════════════ -->
+<section id="results">
+  <div class="container">
+    <div class="results-head reveal">
+      <h2 class="grad">Analysis Report</h2>
+      <p>Here's what we found in your rental agreement</p>
+    </div>
+
+    <!-- Score + Verdict -->
+    <div class="top-row reveal d1">
+      <div class="glass score-card" id="score-card">
+        <div class="ring-wrap">
+          <svg class="ring-svg" viewBox="0 0 200 200">
+            <circle class="ring-bg" cx="100" cy="100" r="85"></circle>
+            <circle class="ring-fill" id="ring-fill" cx="100" cy="100" r="85" stroke-dasharray="0 534" stroke="var(--risk-green)"></circle>
+          </svg>
+          <div class="ring-center">
+            <div class="ring-num" id="ring-num">0</div>
+            <div class="ring-label">Risk Score</div>
+          </div>
+        </div>
+        <span class="severity-pill" id="sev-pill">Calculating...</span>
+      </div>
+
+      <div class="glass verdict-card" id="verdict-card">
+        <div class="verdict-pill" id="verdict-pill">
+          <span id="v-icon">⏳</span>
+          <span id="v-text">Analysing...</span>
+        </div>
+        <div class="summary-txt" id="summary-txt">Loading summary...</div>
+        <div class="action-bar">
+          <button class="btn-action" onclick="copyReport()">📋 Copy Summary</button>
+          <button class="btn-action" onclick="shareReport()">🔗 Share Report</button>
+          <button class="btn-action" onclick="window.print()">🖨 Print</button>
+        </div>
+
+        <!-- VOICE WALKTHROUGH SYSTEM -->
+        <div class="voice-system">
+          <button class="btn-voice" id="voiceBtn" onclick="toggleVoiceWalkthrough()">
+            🔊 Listen to analysis
+          </button>
+          <div class="voice-progress-track">
+            <div class="voice-progress" id="voiceProgress"></div>
+          </div>
+          <button class="btn-action" id="voiceSettingsBtn" onclick="toggleVoiceSettings()" style="margin-top: 8px; width: 100%; border-radius: 8px;">⚙️ Voice Settings</button>
+          <div class="voice-settings" id="voiceSettings" style="display: none;">
+            <div class="setting-row">
+              <label>Speed: <span id="speedVal">0.92</span>x</label>
+              <input type="range" id="voiceSpeed" min="0.7" max="1.4" step="0.01" value="0.92" oninput="updateVoiceSpeed()">
+            </div>
+            <div class="setting-row">
+              <label>Language</label>
+              <select id="voiceLang" onchange="updateVoiceLang()">
+                <option value="en-IN">English (India)</option>
+                <option value="kn-IN">ಕನ್ನಡ (Kannada)</option>
+                <option value="hi-IN">हिंदी (Hindi)</option>
+              </select>
+            </div>
+            <div class="setting-row" id="voiceNote" style="display:none; font-size: 0.75rem; color: var(--text-dim);">
+              Translation powered by browser — accuracy may vary
+            </div>
+            <div class="setting-row">
+              <label>Voice</label>
+              <select id="voiceSelect" onchange="updateVoiceSelection()"></select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Key Terms -->
+    <div class="key-terms reveal d2" id="key-terms-sec">
+      <h3 class="sec-title">
+        <span class="sec-icon" style="background:rgba(124,58,237,0.1);color:var(--primary);">📊</span>
+        <span class="grad">Key Terms At a Glance</span>
+      </h3>
+      <div class="terms-grid" id="terms-grid"></div>
+    </div>
+
+    <!-- Red Flags -->
+    <div class="flags-section reveal d2" id="flags-sec">
+      <h3 class="sec-title">
+        <span class="sec-icon" style="background:var(--risk-red-bg);color:var(--risk-red);">🚩</span>
+        <span class="grad-warm">Red Flags</span>
+      </h3>
+      <div class="flags-grid" id="flags-grid"></div>
+    </div>
+
+    <!-- Clause Breakdown -->
+    <div class="clauses-section reveal d2" id="clauses-sec">
+      <h3 class="sec-title">
+        <span class="sec-icon" style="background:rgba(6,182,212,0.1);color:var(--secondary);">📑</span>
+        <span class="grad">Clause-by-Clause Breakdown</span>
+      </h3>
+      <div class="clauses-list" id="clauses-list"></div>
+    </div>
+
+    <!-- Missing Clauses -->
+    <div class="missing-section reveal d2" id="missing-sec">
+      <h3 class="sec-title">
+        <span class="sec-icon" style="background:var(--risk-amber-bg);color:var(--risk-amber);">📝</span>
+        <span class="grad">Missing Clauses</span>
+      </h3>
+      <div class="missing-list" id="missing-list"></div>
+    </div>
+
+    <!-- Tenant Rights -->
+    <div class="rights-section reveal d3" id="rights-sec">
+      <h3 class="sec-title">
+        <span class="sec-icon" style="background:rgba(6,182,212,0.1);color:var(--secondary);">⚖</span>
+        <span class="grad-fresh">Your Tenant Rights</span>
+      </h3>
+      <div class="rights-grid" id="rights-grid"></div>
+    </div>
+
+    <!-- Raw fallback -->
+    <div class="glass raw-card" id="raw-card" style="display:none;">
+      <h3 class="sec-title">
+        <span class="sec-icon" style="background:rgba(124,58,237,0.1);color:var(--primary);">📜</span>
+        <span class="grad">Raw AI Response</span>
+      </h3>
+      <p style="color:var(--text-dim);font-size:0.85rem;margin-bottom:14px;">
+        We couldn't parse the structured response. Here's the raw output:
+      </p>
+      <pre id="raw-text"></pre>
+    </div>
+
+    <!-- New Analysis -->
+    <div class="again-section reveal">
+      <button class="btn-cta" onclick="resetApp()"><span>🔄</span> Analyse Another Agreement</button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ FOOTER ═══ -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-inner">
+      <div class="footer-left">
+        <div class="footer-warn">⚠ Not legal advice. For reference only.</div>
+        <div class="footer-sub">Made with ❤ for Bangalore tenants · LeaseReader v1.0</div>
+      </div>
+      <div class="footer-right">
+        <a href="https://github.com" target="_blank" rel="noopener" class="footer-link">⭐ GitHub</a>
+
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,2869 @@
+<!--
+═══════════════════════════════════════════════════════════════
+  LeaseReader — AI-Powered Rental Agreement Analyser
+  For Indian Tenants in Bangalore
+═══════════════════════════════════════════════════════════════
+
+  DEPLOYMENT INSTRUCTIONS (GitHub Pages):
+  1. Go to github.com → New repository → name it "leasereader"
+  2. Upload this index.html file to the repository root
+  3. Settings → Pages → Source: main branch → /root
+  4. Your site is live at: https://YOUR_USERNAME.github.io/leasereader
+  5. Share your Gemini API key only with yourself — never commit it to GitHub
+
+  IMPORTANT: This app requires a free Google Gemini API key.
+  Get one at: https://aistudio.google.com/app/apikey
+
+═══════════════════════════════════════════════════════════════
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LeaseReader — AI Rental Agreement Analyser for Bangalore Tenants</title>
+<meta name="description" content="LeaseReader uses AI to analyse your Bangalore rental agreement in seconds. Spot red flags, missing clauses, and know your tenant rights before signing.">
+<meta name="keywords" content="rental agreement, Bangalore, tenant rights, lease analyser, Karnataka Rent Control Act, AI legal assistant">
+<meta name="theme-color" content="#0A0F2C">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+/* ═══════════════════════════════════════
+   CSS RESET & CUSTOM PROPERTIES
+   ═══════════════════════════════════════ */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --bg-deep: #0A0F2C;
+  --bg-darker: #060A1F;
+  --bg-card: rgba(255,255,255,0.07);
+  --bg-card-hover: rgba(255,255,255,0.12);
+  --border-glass: rgba(255,255,255,0.15);
+  --border-glass-hover: rgba(255,255,255,0.28);
+  --primary: #7C3AED;
+  --primary-light: #A78BFA;
+  --primary-glow: rgba(124,58,237,0.4);
+  --secondary: #06B6D4;
+  --secondary-light: #67E8F9;
+  --secondary-glow: rgba(6,182,212,0.3);
+  --accent-pink: #EC4899;
+  --text-primary: #F8FAFC;
+  --text-secondary: #94A3B8;
+  --text-muted: #64748B;
+  --risk-green: #10B981;
+  --risk-amber: #F59E0B;
+  --risk-red: #EF4444;
+  --font-main: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --shadow-glow: 0 0 40px rgba(124,58,237,0.15), 0 0 80px rgba(6,182,212,0.08);
+  --transition-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+  font-size: 16px;
+}
+
+body {
+  font-family: var(--font-main);
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ═══════════════════════════════════════
+   FLOATING PARTICLES BACKGROUND
+   ═══════════════════════════════════════ */
+#particles-canvas {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.particle {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0;
+  animation: particleFloat linear infinite;
+}
+
+@keyframes particleFloat {
+  0% {
+    transform: translateY(100vh) translateX(0) scale(0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-10vh) translateX(var(--drift)) scale(1);
+    opacity: 0;
+  }
+}
+
+/* Ambient glow orbs */
+.ambient-orb {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(100px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.ambient-orb-1 {
+  width: 500px; height: 500px;
+  background: radial-gradient(circle, var(--primary-glow), transparent 70%);
+  top: -10%; right: -5%;
+  animation: orbFloat1 20s ease-in-out infinite;
+}
+
+.ambient-orb-2 {
+  width: 400px; height: 400px;
+  background: radial-gradient(circle, var(--secondary-glow), transparent 70%);
+  bottom: -10%; left: -5%;
+  animation: orbFloat2 25s ease-in-out infinite;
+}
+
+.ambient-orb-3 {
+  width: 300px; height: 300px;
+  background: radial-gradient(circle, rgba(236,72,153,0.15), transparent 70%);
+  top: 50%; left: 40%;
+  animation: orbFloat3 18s ease-in-out infinite;
+}
+
+@keyframes orbFloat1 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(-60px, 40px) scale(1.1); }
+  66% { transform: translate(30px, -30px) scale(0.9); }
+}
+
+@keyframes orbFloat2 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(50px, -40px) scale(1.15); }
+  66% { transform: translate(-40px, 20px) scale(0.95); }
+}
+
+@keyframes orbFloat3 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-30px, -50px) scale(1.2); }
+}
+
+/* ═══════════════════════════════════════
+   SCROLLBAR
+   ═══════════════════════════════════════ */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-darker); }
+::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: var(--primary-light); }
+
+/* ═══════════════════════════════════════
+   TYPOGRAPHY UTILITIES
+   ═══════════════════════════════════════ */
+.gradient-text {
+  background: linear-gradient(135deg, #7C3AED, #06B6D4);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.gradient-text-warm {
+  background: linear-gradient(135deg, #EC4899, #F59E0B);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ═══════════════════════════════════════
+   LAYOUT
+   ═══════════════════════════════════════ */
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 clamp(16px, 4vw, 40px);
+  position: relative;
+  z-index: 1;
+}
+
+/* ═══════════════════════════════════════
+   NAVIGATION
+   ═══════════════════════════════════════ */
+.nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  padding: 16px 0;
+  backdrop-filter: blur(20px);
+  background: rgba(10,15,44,0.7);
+  border-bottom: 1px solid var(--border-glass);
+  transition: all 0.3s var(--transition-smooth);
+}
+
+.nav.scrolled {
+  padding: 10px 0;
+  background: rgba(10,15,44,0.92);
+}
+
+.nav-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 clamp(16px, 4vw, 40px);
+}
+
+.nav-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.nav-logo-icon {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  box-shadow: 0 4px 15px var(--primary-glow);
+}
+
+.nav-logo-text {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+}
+
+.nav-logo-text span {
+  color: var(--secondary);
+}
+
+.nav-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.nav-btn {
+  background: var(--bg-card);
+  border: 1px solid var(--border-glass);
+  color: var(--text-primary);
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-main);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.25s var(--transition-smooth);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  backdrop-filter: blur(10px);
+}
+
+.nav-btn:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-glass-hover);
+  transform: translateY(-1px);
+}
+
+.nav-btn-primary {
+  background: linear-gradient(135deg, var(--primary), #9333EA);
+  border-color: transparent;
+  box-shadow: 0 4px 20px var(--primary-glow);
+}
+
+.nav-btn-primary:hover {
+  box-shadow: 0 6px 30px var(--primary-glow);
+  transform: translateY(-2px);
+}
+
+/* ═══════════════════════════════════════
+   HERO SECTION
+   ═══════════════════════════════════════ */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 120px 20px 60px;
+  position: relative;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-glass);
+  border-radius: 100px;
+  padding: 6px 18px 6px 8px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: 28px;
+  backdrop-filter: blur(10px);
+  animation: fadeInUp 0.8s var(--transition-smooth);
+}
+
+.hero-badge-dot {
+  width: 8px; height: 8px;
+  background: var(--risk-green);
+  border-radius: 50%;
+  animation: pulse 2s ease-in-out infinite;
+  box-shadow: 0 0 8px var(--risk-green);
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(0.85); }
+}
+
+.hero h1 {
+  font-size: clamp(2.2rem, 6vw, 4.2rem);
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+  max-width: 820px;
+  margin-bottom: 20px;
+  animation: fadeInUp 0.8s 0.1s both var(--transition-smooth);
+}
+
+.hero-subtitle {
+  font-size: clamp(1rem, 2.5vw, 1.3rem);
+  color: var(--text-secondary);
+  max-width: 560px;
+  font-weight: 400;
+  line-height: 1.6;
+  margin-bottom: 48px;
+  animation: fadeInUp 0.8s 0.2s both var(--transition-smooth);
+}
+
+.hero-subtitle strong {
+  color: var(--secondary-light);
+  font-weight: 600;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ═══════════════════════════════════════
+   UPLOAD ZONE
+   ═══════════════════════════════════════ */
+.upload-zone-wrapper {
+  animation: fadeInUp 0.8s 0.3s both var(--transition-smooth);
+  width: 100%;
+  max-width: 680px;
+}
+
+.upload-zone {
+  position: relative;
+  border: 2px dashed var(--border-glass);
+  border-radius: var(--radius-xl);
+  padding: 52px 40px;
+  cursor: pointer;
+  transition: all 0.4s var(--transition-smooth);
+  background: var(--bg-card);
+  backdrop-filter: blur(16px);
+  overflow: hidden;
+}
+
+.upload-zone::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: var(--radius-xl);
+  background: linear-gradient(135deg, var(--primary), var(--secondary), var(--accent-pink));
+  z-index: -1;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.upload-zone:hover,
+.upload-zone.drag-over {
+  border-color: transparent;
+  background: rgba(255,255,255,0.10);
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-glow);
+}
+
+.upload-zone:hover::before,
+.upload-zone.drag-over::before {
+  opacity: 1;
+}
+
+.upload-icon {
+  width: 72px; height: 72px;
+  margin: 0 auto 20px;
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  box-shadow: 0 8px 32px var(--primary-glow);
+  transition: transform 0.3s;
+}
+
+.upload-zone:hover .upload-icon {
+  transform: scale(1.08) rotate(-5deg);
+}
+
+.upload-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.upload-desc {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin-bottom: 16px;
+}
+
+.upload-formats {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.format-tag {
+  background: rgba(124,58,237,0.15);
+  border: 1px solid rgba(124,58,237,0.3);
+  color: var(--primary-light);
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-family: var(--font-mono);
+}
+
+#file-input {
+  display: none;
+}
+
+/* OR divider */
+.or-divider {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 28px 0;
+  max-width: 680px;
+  width: 100%;
+  animation: fadeInUp 0.8s 0.35s both var(--transition-smooth);
+}
+
+.or-divider::before,
+.or-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border-glass), transparent);
+}
+
+.or-divider span {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+
+/* Paste textarea */
+.paste-section {
+  width: 100%;
+  max-width: 680px;
+  animation: fadeInUp 0.8s 0.4s both var(--transition-smooth);
+}
+
+.paste-textarea {
+  width: 100%;
+  min-height: 140px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  line-height: 1.7;
+  resize: vertical;
+  backdrop-filter: blur(16px);
+  transition: all 0.3s var(--transition-smooth);
+}
+
+.paste-textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-glow);
+}
+
+.paste-textarea::placeholder {
+  color: var(--text-muted);
+}
+
+/* Analyse button */
+.analyse-btn-wrapper {
+  margin-top: 28px;
+  animation: fadeInUp 0.8s 0.45s both var(--transition-smooth);
+}
+
+.analyse-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(135deg, var(--primary), #9333EA, var(--secondary));
+  background-size: 200% 200%;
+  animation: gradientShift 5s ease infinite;
+  color: white;
+  border: none;
+  padding: 16px 40px;
+  border-radius: 100px;
+  font-family: var(--font-main);
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 32px var(--primary-glow);
+  transition: all 0.3s var(--transition-smooth);
+  overflow: hidden;
+}
+
+.analyse-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, transparent, rgba(255,255,255,0.1), transparent);
+  transform: translateX(-100%);
+  transition: transform 0.5s;
+}
+
+.analyse-btn:hover::after {
+  transform: translateX(100%);
+}
+
+.analyse-btn:hover {
+  transform: translateY(-3px) scale(1.03);
+  box-shadow: 0 12px 40px var(--primary-glow);
+}
+
+.analyse-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+@keyframes gradientShift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+/* File info */
+.file-info {
+  display: none;
+  align-items: center;
+  gap: 12px;
+  background: rgba(16,185,129,0.1);
+  border: 1px solid rgba(16,185,129,0.25);
+  border-radius: var(--radius-md);
+  padding: 14px 20px;
+  margin-top: 16px;
+  max-width: 680px;
+  width: 100%;
+}
+
+.file-info.visible { display: flex; }
+
+.file-info-icon {
+  width: 40px; height: 40px;
+  background: rgba(16,185,129,0.15);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.file-info-details {
+  flex: 1;
+  text-align: left;
+}
+
+.file-info-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--risk-green);
+}
+
+.file-info-meta {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.file-info-remove {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 18px;
+  padding: 4px;
+  transition: color 0.2s;
+}
+
+.file-info-remove:hover { color: var(--risk-red); }
+
+/* ═══════════════════════════════════════
+   LOADING STATE
+   ═══════════════════════════════════════ */
+.loading-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(6,10,31,0.92);
+  backdrop-filter: blur(20px);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+}
+
+.loading-overlay.active { display: flex; }
+
+.loading-spinner {
+  width: 64px; height: 64px;
+  position: relative;
+}
+
+.loading-spinner::before,
+.loading-spinner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 3px solid transparent;
+}
+
+.loading-spinner::before {
+  border-top-color: var(--primary);
+  border-right-color: var(--primary);
+  animation: spin 1s linear infinite;
+}
+
+.loading-spinner::after {
+  border-bottom-color: var(--secondary);
+  border-left-color: var(--secondary);
+  animation: spin 1.5s linear infinite reverse;
+  inset: 6px;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.loading-text {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.loading-subtext {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  max-width: 320px;
+  text-align: center;
+}
+
+.loading-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.loading-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  transition: color 0.3s;
+}
+
+.loading-step.active {
+  color: var(--secondary-light);
+}
+
+.loading-step.done {
+  color: var(--risk-green);
+}
+
+.loading-step-icon {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.loading-step.done .loading-step-icon {
+  background: var(--risk-green);
+  border-color: var(--risk-green);
+  color: white;
+}
+
+/* ═══════════════════════════════════════
+   RESULTS DASHBOARD
+   ═══════════════════════════════════════ */
+#results-section {
+  display: none;
+  padding: 40px 0 80px;
+}
+
+#results-section.visible {
+  display: block;
+}
+
+.results-header {
+  text-align: center;
+  margin-bottom: 50px;
+}
+
+.results-header h2 {
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  margin-bottom: 8px;
+}
+
+.results-header p {
+  color: var(--text-secondary);
+  font-size: 1rem;
+}
+
+/* Score + Verdict Row */
+.score-verdict-row {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 28px;
+  margin-bottom: 40px;
+  align-items: stretch;
+}
+
+@media (max-width: 768px) {
+  .score-verdict-row {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+}
+
+/* Risk Score Ring */
+.risk-score-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-lg);
+  backdrop-filter: blur(16px);
+  padding: 36px 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  perspective: 1000px;
+  transition: all 0.4s var(--transition-smooth);
+}
+
+.risk-score-card:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-glass-hover);
+  box-shadow: var(--shadow-glow);
+}
+
+.score-ring-container {
+  position: relative;
+  width: 180px; height: 180px;
+  margin-bottom: 16px;
+}
+
+.score-ring-svg {
+  width: 100%; height: 100%;
+  transform: rotate(-90deg);
+}
+
+.score-ring-bg {
+  fill: none;
+  stroke: rgba(255,255,255,0.08);
+  stroke-width: 8;
+}
+
+.score-ring-fill {
+  fill: none;
+  stroke-width: 8;
+  stroke-linecap: round;
+  transition: stroke-dasharray 1.8s var(--transition-smooth), stroke 0.5s;
+}
+
+.score-value {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+.score-number {
+  font-size: 3rem;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.score-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.score-severity-tag {
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 100px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* Summary & Verdict card */
+.summary-verdict-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-lg);
+  backdrop-filter: blur(16px);
+  padding: 36px 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  perspective: 1000px;
+  transition: all 0.4s var(--transition-smooth);
+}
+
+.summary-verdict-card:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-glass-hover);
+}
+
+.verdict-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 20px;
+  border-radius: 100px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  margin-bottom: 20px;
+  width: fit-content;
+}
+
+.verdict-safe {
+  background: rgba(16,185,129,0.15);
+  color: var(--risk-green);
+  border: 1px solid rgba(16,185,129,0.3);
+}
+
+.verdict-caution {
+  background: rgba(245,158,11,0.15);
+  color: var(--risk-amber);
+  border: 1px solid rgba(245,158,11,0.3);
+}
+
+.verdict-danger {
+  background: rgba(239,68,68,0.15);
+  color: var(--risk-red);
+  border: 1px solid rgba(239,68,68,0.3);
+}
+
+.summary-text {
+  font-size: clamp(1.05rem, 2vw, 1.25rem);
+  line-height: 1.7;
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+.summary-text strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.summary-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 24px;
+  flex-wrap: wrap;
+}
+
+.summary-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-family: var(--font-main);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.25s;
+}
+
+.summary-action-btn:hover {
+  background: var(--bg-card-hover);
+  color: var(--text-primary);
+  border-color: var(--border-glass-hover);
+}
+
+/* Section titles */
+.section-title {
+  font-size: clamp(1.3rem, 3vw, 1.7rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.section-icon {
+  width: 38px; height: 38px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+/* ═══════════════════════════════════════
+   RED FLAGS - 3D TILT CARDS
+   ═══════════════════════════════════════ */
+.red-flags-section {
+  margin-bottom: 50px;
+}
+
+.red-flags-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 20px;
+}
+
+.red-flag-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-md);
+  padding: 24px;
+  backdrop-filter: blur(16px);
+  transform-style: preserve-3d;
+  perspective: 1000px;
+  transition: all 0.4s var(--transition-smooth);
+  cursor: default;
+  position: relative;
+  overflow: hidden;
+}
+
+.red-flag-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 4px; height: 100%;
+  border-radius: 0 4px 4px 0;
+}
+
+.red-flag-card.severity-high::before { background: var(--risk-red); }
+.red-flag-card.severity-medium::before { background: var(--risk-amber); }
+.red-flag-card.severity-low::before { background: var(--risk-green); }
+
+.red-flag-card:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-glass-hover);
+  box-shadow: var(--shadow-glow);
+}
+
+.red-flag-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.red-flag-severity {
+  padding: 3px 10px;
+  border-radius: 100px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.severity-high .red-flag-severity {
+  background: rgba(239,68,68,0.15);
+  color: var(--risk-red);
+  border: 1px solid rgba(239,68,68,0.25);
+}
+
+.severity-medium .red-flag-severity {
+  background: rgba(245,158,11,0.15);
+  color: var(--risk-amber);
+  border: 1px solid rgba(245,158,11,0.25);
+}
+
+.severity-low .red-flag-severity {
+  background: rgba(16,185,129,0.15);
+  color: var(--risk-green);
+  border: 1px solid rgba(16,185,129,0.25);
+}
+
+.red-flag-title {
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.red-flag-detail {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  line-height: 1.65;
+  padding-left: 0;
+}
+
+/* ═══════════════════════════════════════
+   MISSING CLAUSES ACCORDION
+   ═══════════════════════════════════════ */
+.missing-clauses-section {
+  margin-bottom: 50px;
+}
+
+.missing-clauses-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.missing-clause-item {
+  background: var(--bg-card);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-md);
+  backdrop-filter: blur(16px);
+  overflow: hidden;
+  transition: all 0.3s var(--transition-smooth);
+}
+
+.missing-clause-item:hover {
+  border-color: var(--border-glass-hover);
+}
+
+.missing-clause-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  cursor: pointer;
+  transition: background 0.2s;
+  user-select: none;
+}
+
+.missing-clause-header:hover {
+  background: rgba(255,255,255,0.03);
+}
+
+.missing-clause-icon {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: rgba(245,158,11,0.15);
+  border: 1px solid rgba(245,158,11,0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  flex-shrink: 0;
+  color: var(--risk-amber);
+}
+
+.missing-clause-text {
+  flex: 1;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.missing-clause-chevron {
+  font-size: 12px;
+  color: var(--text-muted);
+  transition: transform 0.3s;
+}
+
+.missing-clause-item.open .missing-clause-chevron {
+  transform: rotate(180deg);
+}
+
+.missing-clause-body {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.4s var(--transition-smooth);
+}
+
+.missing-clause-item.open .missing-clause-body {
+  max-height: 200px;
+}
+
+.missing-clause-content {
+  padding: 0 20px 16px 60px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  line-height: 1.65;
+}
+
+/* ═══════════════════════════════════════
+   TENANT RIGHTS
+   ═══════════════════════════════════════ */
+.tenant-rights-section {
+  margin-bottom: 50px;
+}
+
+.tenant-rights-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+}
+
+.tenant-right-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+  backdrop-filter: blur(16px);
+  transition: all 0.3s var(--transition-smooth);
+}
+
+.tenant-right-item:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-glass-hover);
+  transform: translateY(-2px);
+}
+
+.tenant-right-icon {
+  width: 32px; height: 32px;
+  border-radius: var(--radius-sm);
+  background: rgba(6,182,212,0.12);
+  border: 1px solid rgba(6,182,212,0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  flex-shrink: 0;
+  color: var(--secondary);
+}
+
+.tenant-right-text {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+/* ═══════════════════════════════════════
+   NEW ANALYSIS BUTTON
+   ═══════════════════════════════════════ */
+.new-analysis-section {
+  text-align: center;
+  padding-top: 10px;
+  margin-bottom: 40px;
+}
+
+/* ═══════════════════════════════════════
+   SETTINGS DRAWER
+   ═══════════════════════════════════════ */
+.settings-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(6,10,31,0.6);
+  z-index: 300;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s var(--transition-smooth);
+}
+
+.settings-overlay.open {
+  opacity: 1;
+  visibility: visible;
+}
+
+.settings-drawer {
+  position: fixed;
+  top: 0; right: 0;
+  width: min(420px, 92vw);
+  height: 100%;
+  background: var(--bg-darker);
+  border-left: 1px solid var(--border-glass);
+  z-index: 301;
+  transform: translateX(100%);
+  transition: transform 0.4s var(--transition-smooth);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-drawer.open {
+  transform: translateX(0);
+}
+
+.settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px;
+  border-bottom: 1px solid var(--border-glass);
+  flex-shrink: 0;
+}
+
+.settings-header h3 {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.settings-close {
+  width: 36px; height: 36px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.settings-close:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--risk-red);
+  color: var(--risk-red);
+}
+
+.settings-body {
+  padding: 24px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+}
+
+.settings-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.settings-input {
+  width: 100%;
+  padding: 14px 48px 14px 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  transition: all 0.3s;
+}
+
+.settings-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-glow);
+}
+
+.settings-input-toggle {
+  position: absolute;
+  right: 12px;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 16px;
+  padding: 4px;
+  transition: color 0.2s;
+}
+
+.settings-input-toggle:hover { color: var(--text-primary); }
+
+.settings-help {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.settings-help a {
+  color: var(--secondary);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.settings-help a:hover {
+  text-decoration: underline;
+}
+
+.settings-key-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.settings-key-status.saved { color: var(--risk-green); }
+.settings-key-status.unsaved { color: var(--risk-amber); }
+
+.settings-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: var(--radius-md);
+  font-family: var(--font-main);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s;
+  border: none;
+}
+
+.settings-btn-save {
+  background: linear-gradient(135deg, var(--primary), #9333EA);
+  color: white;
+  box-shadow: 0 4px 20px var(--primary-glow);
+}
+
+.settings-btn-save:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 28px var(--primary-glow);
+}
+
+.settings-btn-danger {
+  background: rgba(239,68,68,0.12);
+  border: 1px solid rgba(239,68,68,0.25);
+  color: var(--risk-red);
+}
+
+.settings-btn-danger:hover {
+  background: rgba(239,68,68,0.2);
+}
+
+.settings-divider {
+  height: 1px;
+  background: var(--border-glass);
+}
+
+/* ═══════════════════════════════════════
+   MODAL (API Key prompt)
+   ═══════════════════════════════════════ */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(6,10,31,0.85);
+  backdrop-filter: blur(10px);
+  z-index: 400;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal-overlay.active { display: flex; }
+
+.modal {
+  background: var(--bg-darker);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-lg);
+  padding: 40px 36px;
+  max-width: 480px;
+  width: 100%;
+  text-align: center;
+  animation: modalIn 0.4s var(--transition-smooth);
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.9) translateY(20px);
+  }
+}
+
+.modal-icon {
+  width: 64px; height: 64px;
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  margin: 0 auto 20px;
+  box-shadow: 0 8px 32px var(--primary-glow);
+}
+
+.modal h3 {
+  font-size: 1.3rem;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+
+.modal p {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  margin-bottom: 24px;
+}
+
+.modal-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 28px;
+  background: linear-gradient(135deg, var(--primary), #9333EA);
+  color: white;
+  border: none;
+  border-radius: 100px;
+  font-family: var(--font-main);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+  box-shadow: 0 4px 20px var(--primary-glow);
+}
+
+.modal-btn:hover {
+  transform: translateY(-2px);
+}
+
+.modal-close {
+  display: block;
+  margin-top: 14px;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-family: var(--font-main);
+  font-size: 0.85rem;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.modal-close:hover { color: var(--text-primary); }
+
+/* ═══════════════════════════════════════
+   TOAST
+   ═══════════════════════════════════════ */
+.toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 500;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 20px;
+  background: var(--bg-darker);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-md);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  animation: toastIn 0.4s var(--transition-smooth);
+  pointer-events: auto;
+  max-width: 360px;
+}
+
+.toast.toast-exit {
+  animation: toastOut 0.3s var(--transition-smooth) forwards;
+}
+
+.toast-error { border-color: rgba(239,68,68,0.4); }
+.toast-success { border-color: rgba(16,185,129,0.4); }
+.toast-info { border-color: rgba(6,182,212,0.4); }
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(40px) scale(0.95); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes toastOut {
+  to { opacity: 0; transform: translateX(40px) scale(0.95); }
+}
+
+/* ═══════════════════════════════════════
+   FOOTER
+   ═══════════════════════════════════════ */
+.footer {
+  border-top: 1px solid var(--border-glass);
+  padding: 32px 0;
+  position: relative;
+  z-index: 1;
+}
+
+.footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.footer-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.footer-disclaimer {
+  font-size: 0.8rem;
+  color: var(--risk-amber);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.footer-tagline {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.footer-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.footer-link {
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: 0.82rem;
+  transition: color 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.footer-link:hover { color: var(--text-primary); }
+
+/* ═══════════════════════════════════════
+   INTERSECTION OBSERVER ANIMATIONS
+   ═══════════════════════════════════════ */
+.reveal {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.7s var(--transition-smooth), transform 0.7s var(--transition-smooth);
+}
+
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.reveal-delay-1 { transition-delay: 0.1s; }
+.reveal-delay-2 { transition-delay: 0.2s; }
+.reveal-delay-3 { transition-delay: 0.3s; }
+
+/* ═══════════════════════════════════════
+   RAW RESPONSE FALLBACK
+   ═══════════════════════════════════════ */
+.raw-response-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-md);
+  padding: 24px;
+  backdrop-filter: blur(16px);
+  margin-bottom: 40px;
+}
+
+.raw-response-card pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+/* ═══════════════════════════════════════
+   FEATURES GRID (below hero)
+   ═══════════════════════════════════════ */
+.features-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  max-width: 800px;
+  margin: 48px auto 0;
+  animation: fadeInUp 0.8s 0.5s both var(--transition-smooth);
+}
+
+.feature-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-md);
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  backdrop-filter: blur(16px);
+  transition: all 0.3s;
+}
+
+.feature-chip:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-glass-hover);
+  color: var(--text-primary);
+  transform: translateY(-2px);
+}
+
+.feature-chip-icon {
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+/* ═══════════════════════════════════════
+   RESPONSIVE
+   ═══════════════════════════════════════ */
+@media (max-width: 640px) {
+  .red-flags-grid {
+    grid-template-columns: 1fr;
+  }
+  .tenant-rights-grid {
+    grid-template-columns: 1fr;
+  }
+  .features-strip {
+    grid-template-columns: 1fr 1fr;
+  }
+  .hero { padding-top: 100px; }
+  .nav-logo-text { font-size: 1.05rem; }
+  .footer-inner { flex-direction: column; text-align: center; }
+}
+
+@media (max-width: 400px) {
+  .features-strip {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════ AMBIENT GLOW ORBS ═══════════ -->
+<div class="ambient-orb ambient-orb-1"></div>
+<div class="ambient-orb ambient-orb-2"></div>
+<div class="ambient-orb ambient-orb-3"></div>
+
+<!-- ═══════════ PARTICLES ═══════════ -->
+<div id="particles-canvas"></div>
+
+<!-- ═══════════ NAVIGATION ═══════════ -->
+<nav class="nav" id="main-nav">
+  <div class="nav-inner">
+    <a href="#" class="nav-logo" onclick="scrollToTop(event)">
+      <div class="nav-logo-icon">📄</div>
+      <div class="nav-logo-text">Lease<span>Reader</span></div>
+    </a>
+    <div class="nav-actions">
+      <button class="nav-btn" id="nav-new-btn" style="display:none" onclick="resetApp()">
+        ✚ New
+      </button>
+      <button class="nav-btn nav-btn-primary" id="settings-btn" onclick="toggleSettings()">
+        ⚙ Settings
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══════════ API KEY MODAL ═══════════ -->
+<div class="modal-overlay" id="api-key-modal">
+  <div class="modal">
+    <div class="modal-icon">🔑</div>
+    <h3>Enter Your Free Gemini API Key</h3>
+    <p>LeaseReader uses Google's Gemini AI to analyse your agreement. Your API key stays in your browser — it's never sent to any server except Google's.</p>
+    <button class="modal-btn" onclick="toggleSettings(); closeModal('api-key-modal')">
+      ⚙ Open Settings
+    </button>
+    <button class="modal-close" onclick="closeModal('api-key-modal')">I'll do it later</button>
+  </div>
+</div>
+
+<!-- ═══════════ SETTINGS DRAWER ═══════════ -->
+<div class="settings-overlay" id="settings-overlay" onclick="toggleSettings()"></div>
+<aside class="settings-drawer" id="settings-drawer">
+  <div class="settings-header">
+    <h3>⚙ Settings</h3>
+    <button class="settings-close" onclick="toggleSettings()">✕</button>
+  </div>
+  <div class="settings-body">
+    <div class="settings-group">
+      <label class="settings-label">Gemini API Key</label>
+      <div class="settings-input-wrapper">
+        <input type="password" class="settings-input" id="api-key-input" placeholder="AIza...your-key-here" autocomplete="off">
+        <button class="settings-input-toggle" id="toggle-key-vis" onclick="toggleKeyVisibility()">👁</button>
+      </div>
+      <div class="settings-key-status unsaved" id="key-status">
+        <span>⚠</span> No API key saved
+      </div>
+      <p class="settings-help">
+        Get your free API key at<br>
+        <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com/app/apikey ↗</a>
+      </p>
+      <button class="settings-btn settings-btn-save" onclick="saveApiKey()">
+        💾 Save API Key
+      </button>
+    </div>
+    <div class="settings-divider"></div>
+    <div class="settings-group">
+      <label class="settings-label">Data Management</label>
+      <p class="settings-help">Clear your API key and all cached data from this browser.</p>
+      <button class="settings-btn settings-btn-danger" onclick="clearAllData()">
+        🗑 Clear All Data
+      </button>
+    </div>
+    <div class="settings-divider"></div>
+    <div class="settings-group">
+      <label class="settings-label">About</label>
+      <p class="settings-help">
+        LeaseReader v1.0 — AI-powered rental agreement analyser built for Bangalore tenants.
+        <br><br>
+        Uses Google Gemini 1.5 Flash for analysis. All processing happens in your browser. PDF text extraction via PDF.js.
+        <br><br>
+        Your API key is stored only in your browser's localStorage and is sent exclusively to Google's Generative AI API endpoint.
+      </p>
+    </div>
+  </div>
+</aside>
+
+<!-- ═══════════ LOADING OVERLAY ═══════════ -->
+<div class="loading-overlay" id="loading-overlay">
+  <div class="loading-spinner"></div>
+  <div class="loading-text" id="loading-text">Reading your agreement...</div>
+  <div class="loading-subtext">This usually takes about 15–30 seconds</div>
+  <div class="loading-steps">
+    <div class="loading-step" id="step-parse">
+      <div class="loading-step-icon">1</div>
+      <span>Extracting text from document</span>
+    </div>
+    <div class="loading-step" id="step-send">
+      <div class="loading-step-icon">2</div>
+      <span>Sending to Gemini AI</span>
+    </div>
+    <div class="loading-step" id="step-analyse">
+      <div class="loading-step-icon">3</div>
+      <span>Analysing clauses &amp; risks</span>
+    </div>
+    <div class="loading-step" id="step-render">
+      <div class="loading-step-icon">4</div>
+      <span>Building your report</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ TOAST CONTAINER ═══════════ -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- ═══════════ HERO SECTION ═══════════ -->
+<section class="hero" id="hero-section">
+  <div class="container" style="display:flex;flex-direction:column;align-items:center;">
+    <div class="hero-badge">
+      <div class="hero-badge-dot"></div>
+      Powered by Google Gemini AI
+    </div>
+
+    <h1>
+      Know what you're signing<br>
+      <span class="gradient-text">before it's too late</span>
+    </h1>
+
+    <p class="hero-subtitle">
+      AI analyses your <strong>Bangalore rental agreement</strong> in 30 seconds. Spot red flags, missing clauses, and know your rights under Karnataka tenancy law.
+    </p>
+
+    <!-- Upload Zone -->
+    <div class="upload-zone-wrapper">
+      <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+        <div class="upload-icon">📤</div>
+        <div class="upload-title">Drop your rental agreement here</div>
+        <div class="upload-desc">or click to browse files</div>
+        <div class="upload-formats">
+          <span class="format-tag">.PDF</span>
+          <span class="format-tag">Max 10 MB</span>
+        </div>
+        <input type="file" id="file-input" accept=".pdf">
+      </div>
+    </div>
+
+    <!-- File info -->
+    <div class="file-info" id="file-info">
+      <div class="file-info-icon">📄</div>
+      <div class="file-info-details">
+        <div class="file-info-name" id="file-name">agreement.pdf</div>
+        <div class="file-info-meta" id="file-meta">245 KB • 12,340 characters extracted</div>
+      </div>
+      <button class="file-info-remove" onclick="removeFile()" title="Remove file">✕</button>
+    </div>
+
+    <!-- OR divider -->
+    <div class="or-divider">
+      <span>or paste text</span>
+    </div>
+
+    <!-- Paste textarea -->
+    <div class="paste-section">
+      <textarea class="paste-textarea" id="paste-textarea" placeholder="Paste your rental agreement text here...&#10;&#10;Tip: You can copy text from a PDF, Word document, or email and paste it directly."></textarea>
+    </div>
+
+    <!-- Analyse button -->
+    <div class="analyse-btn-wrapper">
+      <button class="analyse-btn" id="analyse-btn" onclick="startAnalysis()">
+        <span>🔍</span>
+        Analyse Agreement
+      </button>
+    </div>
+
+    <!-- Feature chips -->
+    <div class="features-strip">
+      <div class="feature-chip">
+        <span class="feature-chip-icon">🛡</span>
+        Red flag detection
+      </div>
+      <div class="feature-chip">
+        <span class="feature-chip-icon">📋</span>
+        Missing clause check
+      </div>
+      <div class="feature-chip">
+        <span class="feature-chip-icon">⚖</span>
+        Karnataka law check
+      </div>
+      <div class="feature-chip">
+        <span class="feature-chip-icon">🔒</span>
+        100% private &amp; local
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ RESULTS SECTION ═══════════ -->
+<section id="results-section">
+  <div class="container">
+    <div class="results-header reveal">
+      <h2 class="gradient-text">Analysis Report</h2>
+      <p>Here's what we found in your rental agreement</p>
+    </div>
+
+    <!-- Score + Verdict row -->
+    <div class="score-verdict-row reveal reveal-delay-1">
+      <div class="risk-score-card" id="risk-score-card">
+        <div class="score-ring-container">
+          <svg class="score-ring-svg" viewBox="0 0 200 200">
+            <circle class="score-ring-bg" cx="100" cy="100" r="85"></circle>
+            <circle class="score-ring-fill" id="score-ring-fill" cx="100" cy="100" r="85"
+                    stroke-dasharray="0 534" stroke="var(--risk-green)"></circle>
+          </svg>
+          <div class="score-value">
+            <div class="score-number" id="score-number">0</div>
+            <div class="score-label">Risk Score</div>
+          </div>
+        </div>
+        <span class="score-severity-tag" id="score-severity-tag">Calculating...</span>
+      </div>
+
+      <div class="summary-verdict-card" id="summary-verdict-card">
+        <div class="verdict-badge" id="verdict-badge">
+          <span id="verdict-icon">⏳</span>
+          <span id="verdict-text">Analysing...</span>
+        </div>
+        <div class="summary-text" id="summary-text">
+          Loading summary...
+        </div>
+        <div class="summary-actions">
+          <button class="summary-action-btn" onclick="copyReport()">
+            📋 Copy Summary
+          </button>
+          <button class="summary-action-btn" onclick="shareReport()">
+            🔗 Share Report
+          </button>
+          <button class="summary-action-btn" onclick="window.print()">
+            🖨 Print
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Red Flags -->
+    <div class="red-flags-section reveal reveal-delay-2" id="red-flags-section">
+      <h3 class="section-title">
+        <span class="section-icon" style="background:rgba(239,68,68,0.12);color:var(--risk-red);">🚩</span>
+        <span class="gradient-text-warm">Red Flags</span>
+      </h3>
+      <div class="red-flags-grid" id="red-flags-grid"></div>
+    </div>
+
+    <!-- Missing Clauses -->
+    <div class="missing-clauses-section reveal reveal-delay-2" id="missing-clauses-section">
+      <h3 class="section-title">
+        <span class="section-icon" style="background:rgba(245,158,11,0.12);color:var(--risk-amber);">📝</span>
+        <span class="gradient-text">Missing Clauses</span>
+      </h3>
+      <div class="missing-clauses-list" id="missing-clauses-list"></div>
+    </div>
+
+    <!-- Tenant Rights -->
+    <div class="tenant-rights-section reveal reveal-delay-3" id="tenant-rights-section">
+      <h3 class="section-title">
+        <span class="section-icon" style="background:rgba(6,182,212,0.12);color:var(--secondary);">⚖</span>
+        <span class="gradient-text">Your Tenant Rights</span>
+      </h3>
+      <div class="tenant-rights-grid" id="tenant-rights-grid"></div>
+    </div>
+
+    <!-- Raw response fallback -->
+    <div class="raw-response-card" id="raw-response-card" style="display:none;">
+      <h3 class="section-title">
+        <span class="section-icon" style="background:rgba(124,58,237,0.12);color:var(--primary);">📜</span>
+        <span class="gradient-text">Raw AI Response</span>
+      </h3>
+      <p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:12px;">
+        We couldn't parse the structured response. Here's the raw output from Gemini:
+      </p>
+      <pre id="raw-response-text"></pre>
+    </div>
+
+    <!-- New Analysis -->
+    <div class="new-analysis-section reveal">
+      <button class="analyse-btn" onclick="resetApp()">
+        <span>🔄</span>
+        Analyse Another Agreement
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ FOOTER ═══════════ -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-inner">
+      <div class="footer-left">
+        <div class="footer-disclaimer">⚠ Not legal advice. For reference only.</div>
+        <div class="footer-tagline">Made with ❤ for Bangalore tenants · LeaseReader v1.0</div>
+      </div>
+      <div class="footer-right">
+        <a href="https://github.com" target="_blank" rel="noopener" class="footer-link">
+          ⭐ GitHub
+        </a>
+        <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="footer-link">
+          🔑 Get API Key
+        </a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ═══════════════════════════════════════════════
+   LEASEREADER — COMPLETE APPLICATION LOGIC
+   ═══════════════════════════════════════════════ */
+
+// ───────── CONFIGURATION ─────────
+const GEMINI_MODEL = 'gemini-1.5-flash';
+const GEMINI_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent';
+
+const SYSTEM_PROMPT = `You are a legal assistant specialising in Karnataka Rent Control Act and Indian tenancy law. Analyse this rental agreement and return a JSON response with this exact structure: { "riskScore": number 0-100, "summary": "string (2 sentences plain English)", "redFlags": [ { "title": "string", "detail": "string", "severity": "high"|"medium"|"low" } ], "missingClauses": [ "string" ], "tenantRights": [ "string" ], "overallVerdict": "Safe to sign"|"Sign with caution"|"Do not sign" }
+
+Important rules:
+- Return ONLY valid JSON, no markdown, no code fences, no explanation text
+- Severity must be exactly "high", "medium", or "low"
+- overallVerdict must be exactly one of: "Safe to sign", "Sign with caution", "Do not sign"
+- riskScore: 0 means zero risk, 100 means extremely risky
+- Be thorough: check for unfair lock-in periods, excessive deposits, one-sided termination clauses, missing maintenance responsibilities, illegal deductions, painting/repair clauses that violate tenant rights under Karnataka law
+- Always include at least 3 tenant rights relevant to the agreement
+- If a clause is missing that should be present in a standard Bangalore rental agreement, list it in missingClauses`;
+
+// ───────── STATE ─────────
+let extractedText = '';
+let currentFile = null;
+let analysisResult = null;
+
+// ───────── INIT ─────────
+document.addEventListener('DOMContentLoaded', () => {
+  initParticles();
+  initUploadZone();
+  initNavScroll();
+  initIntersectionObserver();
+  loadApiKey();
+
+  // Set PDF.js worker
+  if (window.pdfjsLib) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  }
+});
+
+// ───────── PARTICLES ─────────
+function initParticles() {
+  const canvas = document.getElementById('particles-canvas');
+  const count = 22;
+  const colors = [
+    'rgba(124,58,237,0.5)',
+    'rgba(6,182,212,0.4)',
+    'rgba(236,72,153,0.35)',
+    'rgba(167,139,250,0.4)',
+    'rgba(103,232,249,0.35)'
+  ];
+
+  for (let i = 0; i < count; i++) {
+    const dot = document.createElement('div');
+    dot.classList.add('particle');
+    const size = Math.random() * 5 + 2;
+    const left = Math.random() * 100;
+    const duration = Math.random() * 20 + 15;
+    const delay = Math.random() * 20;
+    const drift = (Math.random() - 0.5) * 120;
+    const color = colors[Math.floor(Math.random() * colors.length)];
+
+    dot.style.cssText = `
+      width: ${size}px; height: ${size}px;
+      left: ${left}%;
+      background: ${color};
+      box-shadow: 0 0 ${size * 3}px ${color};
+      animation-duration: ${duration}s;
+      animation-delay: ${delay}s;
+      --drift: ${drift}px;
+    `;
+    canvas.appendChild(dot);
+  }
+}
+
+// ───────── NAV SCROLL ─────────
+function initNavScroll() {
+  const nav = document.getElementById('main-nav');
+  let ticking = false;
+  window.addEventListener('scroll', () => {
+    if (!ticking) {
+      requestAnimationFrame(() => {
+        nav.classList.toggle('scrolled', window.scrollY > 40);
+        ticking = false;
+      });
+      ticking = true;
+    }
+  });
+}
+
+function scrollToTop(e) {
+  e.preventDefault();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ───────── INTERSECTION OBSERVER ─────────
+function initIntersectionObserver() {
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+}
+
+function reobserveRevealElements() {
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+  document.querySelectorAll('.reveal:not(.visible)').forEach(el => observer.observe(el));
+}
+
+// ───────── UPLOAD ZONE ─────────
+function initUploadZone() {
+  const zone = document.getElementById('upload-zone');
+  const fileInput = document.getElementById('file-input');
+
+  // Drag events
+  ['dragenter', 'dragover'].forEach(evt => {
+    zone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      zone.classList.add('drag-over');
+    });
+  });
+
+  ['dragleave', 'drop'].forEach(evt => {
+    zone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      zone.classList.remove('drag-over');
+    });
+  });
+
+  zone.addEventListener('drop', (e) => {
+    const files = e.dataTransfer.files;
+    if (files.length > 0) handleFileSelect(files[0]);
+  });
+
+  fileInput.addEventListener('change', (e) => {
+    if (e.target.files.length > 0) handleFileSelect(e.target.files[0]);
+  });
+}
+
+async function handleFileSelect(file) {
+  if (!file.name.toLowerCase().endsWith('.pdf')) {
+    showToast('Please upload a PDF file.', 'error');
+    return;
+  }
+
+  if (file.size > 10 * 1024 * 1024) {
+    showToast('File too large. Maximum size is 10 MB.', 'error');
+    return;
+  }
+
+  currentFile = file;
+
+  // Show file info
+  document.getElementById('file-name').textContent = file.name;
+  document.getElementById('file-meta').textContent = formatFileSize(file.size) + ' • Parsing...';
+  document.getElementById('file-info').classList.add('visible');
+
+  // Parse PDF
+  try {
+    extractedText = await parsePDF(file);
+    document.getElementById('file-meta').textContent =
+      formatFileSize(file.size) + ' • ' + extractedText.length.toLocaleString() + ' characters extracted';
+    document.getElementById('paste-textarea').value = '';
+    showToast('PDF parsed successfully! ' + extractedText.length.toLocaleString() + ' characters extracted.', 'success');
+  } catch (err) {
+    console.error('PDF parse error:', err);
+    showToast('Could not parse PDF. Please paste the text manually instead.', 'error');
+    document.getElementById('file-info').classList.remove('visible');
+    currentFile = null;
+    extractedText = '';
+  }
+}
+
+function removeFile() {
+  currentFile = null;
+  extractedText = '';
+  document.getElementById('file-info').classList.remove('visible');
+  document.getElementById('file-input').value = '';
+}
+
+function formatFileSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+// ───────── PDF PARSING ─────────
+async function parsePDF(file) {
+  if (!window.pdfjsLib) {
+    throw new Error('PDF.js not loaded');
+  }
+
+  const arrayBuffer = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  let fullText = '';
+
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const textContent = await page.getTextContent();
+    const pageText = textContent.items.map(item => item.str).join(' ');
+    fullText += pageText + '\n\n';
+  }
+
+  return fullText.trim();
+}
+
+// ───────── ANALYSIS ─────────
+async function startAnalysis() {
+  const apiKey = localStorage.getItem('leasereader_api_key');
+
+  if (!apiKey) {
+    document.getElementById('api-key-modal').classList.add('active');
+    return;
+  }
+
+  // Get text from either PDF or textarea
+  const textToAnalyse = extractedText || document.getElementById('paste-textarea').value.trim();
+
+  if (!textToAnalyse) {
+    showToast('Please upload a PDF or paste agreement text first.', 'error');
+    return;
+  }
+
+  if (textToAnalyse.length < 100) {
+    showToast('The text seems too short. Please provide the full agreement.', 'error');
+    return;
+  }
+
+  // Show loading
+  showLoading(true);
+  updateLoadingStep('step-parse', 'done');
+  updateLoadingStep('step-send', 'active');
+  document.getElementById('loading-text').textContent = 'Sending to Gemini AI...';
+
+  try {
+    // Call Gemini API
+    const response = await callGeminiAPI(apiKey, textToAnalyse);
+
+    updateLoadingStep('step-send', 'done');
+    updateLoadingStep('step-analyse', 'active');
+    document.getElementById('loading-text').textContent = 'Analysing clauses & risks...';
+
+    // Small delay for UX
+    await sleep(800);
+
+    updateLoadingStep('step-analyse', 'done');
+    updateLoadingStep('step-render', 'active');
+    document.getElementById('loading-text').textContent = 'Building your report...';
+
+    await sleep(500);
+
+    // Try to parse JSON response
+    let parsed;
+    try {
+      parsed = parseGeminiResponse(response);
+      analysisResult = parsed;
+      renderResults(parsed);
+    } catch (parseErr) {
+      console.error('JSON parse error:', parseErr);
+      renderRawResponse(response);
+      showToast('Could not parse structured response. Showing raw AI output.', 'info');
+    }
+
+    updateLoadingStep('step-render', 'done');
+    await sleep(400);
+
+    showLoading(false);
+
+    // Show results
+    document.getElementById('hero-section').style.display = 'none';
+    document.getElementById('results-section').classList.add('visible');
+    document.getElementById('nav-new-btn').style.display = 'flex';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    // Re-observe reveal elements
+    setTimeout(reobserveRevealElements, 100);
+
+  } catch (err) {
+    console.error('Analysis error:', err);
+    showLoading(false);
+
+    if (err.message.includes('API key')) {
+      showToast('Invalid API key. Please check your Gemini API key in Settings.', 'error');
+    } else if (err.message.includes('quota') || err.message.includes('429')) {
+      showToast('API quota exceeded. Please wait a moment and try again.', 'error');
+    } else if (err.message.includes('network') || err.message.includes('fetch')) {
+      showToast('Network error. Please check your connection and try again.', 'error');
+    } else {
+      showToast('Analysis failed: ' + err.message, 'error');
+    }
+  }
+}
+
+async function callGeminiAPI(apiKey, agreementText) {
+  const url = GEMINI_ENDPOINT + '?key=' + apiKey;
+
+  const body = {
+    contents: [{
+      parts: [{
+        text: SYSTEM_PROMPT + '\n\nHere is the rental agreement to analyse:\n\n' + agreementText
+      }]
+    }],
+    generationConfig: {
+      temperature: 0.3,
+      topP: 0.8,
+      maxOutputTokens: 4096
+    }
+  };
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+
+  if (!res.ok) {
+    const errorBody = await res.text();
+    if (res.status === 400 || res.status === 403) {
+      throw new Error('API key not valid. Please update it in Settings.');
+    }
+    if (res.status === 429) {
+      throw new Error('quota exceeded');
+    }
+    throw new Error('API error ' + res.status + ': ' + errorBody);
+  }
+
+  const data = await res.json();
+
+  if (!data.candidates || !data.candidates[0] || !data.candidates[0].content) {
+    throw new Error('Empty response from Gemini API');
+  }
+
+  return data.candidates[0].content.parts[0].text;
+}
+
+function parseGeminiResponse(rawText) {
+  // Try to extract JSON from the response
+  let jsonStr = rawText.trim();
+
+  // Remove markdown code fences if present
+  jsonStr = jsonStr.replace(/^```json?\s*/i, '').replace(/\s*```$/i, '');
+
+  // Try to find JSON object in the text
+  const jsonMatch = jsonStr.match(/\{[\s\S]*\}/);
+  if (jsonMatch) {
+    jsonStr = jsonMatch[0];
+  }
+
+  const parsed = JSON.parse(jsonStr);
+
+  // Validate required fields
+  if (typeof parsed.riskScore !== 'number') throw new Error('Missing riskScore');
+  if (!parsed.summary) throw new Error('Missing summary');
+  if (!Array.isArray(parsed.redFlags)) throw new Error('Missing redFlags');
+  if (!parsed.overallVerdict) throw new Error('Missing overallVerdict');
+
+  return parsed;
+}
+
+// ───────── RENDER RESULTS ─────────
+function renderResults(data) {
+  // Hide raw response card
+  document.getElementById('raw-response-card').style.display = 'none';
+
+  // Render risk score
+  renderRiskScore(data.riskScore);
+
+  // Render verdict
+  renderVerdict(data.overallVerdict);
+
+  // Render summary
+  document.getElementById('summary-text').innerHTML = data.summary;
+
+  // Render red flags
+  renderRedFlags(data.redFlags || []);
+
+  // Render missing clauses
+  renderMissingClauses(data.missingClauses || []);
+
+  // Render tenant rights
+  renderTenantRights(data.tenantRights || []);
+
+  // Init 3D tilt on cards
+  setTimeout(init3DTilt, 300);
+}
+
+function renderRiskScore(score) {
+  const circumference = 2 * Math.PI * 85; // ~534
+  const fillAmount = (score / 100) * circumference;
+  const ring = document.getElementById('score-ring-fill');
+  const num = document.getElementById('score-number');
+  const tag = document.getElementById('score-severity-tag');
+
+  let color, label, tagBg;
+  if (score <= 40) {
+    color = 'var(--risk-green)';
+    label = 'Low Risk';
+    tagBg = 'rgba(16,185,129,0.15)';
+    tag.style.color = 'var(--risk-green)';
+    tag.style.border = '1px solid rgba(16,185,129,0.3)';
+  } else if (score <= 70) {
+    color = 'var(--risk-amber)';
+    label = 'Medium Risk';
+    tagBg = 'rgba(245,158,11,0.15)';
+    tag.style.color = 'var(--risk-amber)';
+    tag.style.border = '1px solid rgba(245,158,11,0.3)';
+  } else {
+    color = 'var(--risk-red)';
+    label = 'High Risk';
+    tagBg = 'rgba(239,68,68,0.15)';
+    tag.style.color = 'var(--risk-red)';
+    tag.style.border = '1px solid rgba(239,68,68,0.3)';
+  }
+
+  ring.style.stroke = color;
+  tag.style.background = tagBg;
+  tag.textContent = label;
+  num.style.color = color;
+
+  // Animate score number
+  animateCounter(num, 0, score, 1500);
+
+  // Animate ring fill
+  setTimeout(() => {
+    ring.setAttribute('stroke-dasharray', fillAmount + ' ' + circumference);
+  }, 200);
+}
+
+function animateCounter(el, start, end, duration) {
+  const range = end - start;
+  const startTime = performance.now();
+
+  function update(currentTime) {
+    const elapsed = currentTime - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3); // ease-out cubic
+    const current = Math.round(start + range * eased);
+    el.textContent = current;
+    if (progress < 1) requestAnimationFrame(update);
+  }
+
+  requestAnimationFrame(update);
+}
+
+function renderVerdict(verdict) {
+  const badge = document.getElementById('verdict-badge');
+  const icon = document.getElementById('verdict-icon');
+  const text = document.getElementById('verdict-text');
+
+  badge.className = 'verdict-badge';
+  text.textContent = verdict;
+
+  if (verdict === 'Safe to sign') {
+    badge.classList.add('verdict-safe');
+    icon.textContent = '✅';
+  } else if (verdict === 'Sign with caution') {
+    badge.classList.add('verdict-caution');
+    icon.textContent = '⚠️';
+  } else {
+    badge.classList.add('verdict-danger');
+    icon.textContent = '🚫';
+  }
+}
+
+function renderRedFlags(flags) {
+  const grid = document.getElementById('red-flags-grid');
+  const section = document.getElementById('red-flags-section');
+  grid.innerHTML = '';
+
+  if (flags.length === 0) {
+    section.style.display = 'none';
+    return;
+  }
+
+  section.style.display = 'block';
+
+  // Sort: high first, then medium, then low
+  const order = { high: 0, medium: 1, low: 2 };
+  flags.sort((a, b) => (order[a.severity] || 2) - (order[b.severity] || 2));
+
+  flags.forEach(flag => {
+    const card = document.createElement('div');
+    card.className = 'red-flag-card severity-' + flag.severity;
+    card.innerHTML = `
+      <div class="red-flag-header">
+        <span class="red-flag-severity">${flag.severity}</span>
+        <span class="red-flag-title">${escapeHTML(flag.title)}</span>
+      </div>
+      <div class="red-flag-detail">${escapeHTML(flag.detail)}</div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function renderMissingClauses(clauses) {
+  const list = document.getElementById('missing-clauses-list');
+  const section = document.getElementById('missing-clauses-section');
+  list.innerHTML = '';
+
+  if (clauses.length === 0) {
+    section.style.display = 'none';
+    return;
+  }
+
+  section.style.display = 'block';
+
+  const clauseExplanations = {
+    'default': 'This clause is typically included in standard Bangalore rental agreements and provides important protection for tenants under Karnataka law.'
+  };
+
+  clauses.forEach((clause, i) => {
+    const item = document.createElement('div');
+    item.className = 'missing-clause-item';
+    item.innerHTML = `
+      <div class="missing-clause-header" onclick="toggleAccordion(this.parentElement)">
+        <div class="missing-clause-icon">!</div>
+        <span class="missing-clause-text">${escapeHTML(clause)}</span>
+        <span class="missing-clause-chevron">▼</span>
+      </div>
+      <div class="missing-clause-body">
+        <div class="missing-clause-content">
+          This clause is typically expected in a standard Bangalore rental agreement. Its absence may leave you unprotected in certain scenarios. Consider requesting your landlord to add this before signing.
+        </div>
+      </div>
+    `;
+    list.appendChild(item);
+  });
+}
+
+function renderTenantRights(rights) {
+  const grid = document.getElementById('tenant-rights-grid');
+  const section = document.getElementById('tenant-rights-section');
+  grid.innerHTML = '';
+
+  if (rights.length === 0) {
+    section.style.display = 'none';
+    return;
+  }
+
+  section.style.display = 'block';
+
+  const icons = ['⚖', '🏠', '🛡', '📋', '💰', '🔑', '📞', '🏗', '⏰', '📜'];
+
+  rights.forEach((right, i) => {
+    const item = document.createElement('div');
+    item.className = 'tenant-right-item';
+    item.innerHTML = `
+      <div class="tenant-right-icon">${icons[i % icons.length]}</div>
+      <div class="tenant-right-text">${escapeHTML(right)}</div>
+    `;
+    grid.appendChild(item);
+  });
+}
+
+function renderRawResponse(rawText) {
+  const card = document.getElementById('raw-response-card');
+  const pre = document.getElementById('raw-response-text');
+  card.style.display = 'block';
+  pre.textContent = rawText;
+
+  // Hide structured sections
+  document.getElementById('red-flags-section').style.display = 'none';
+  document.getElementById('missing-clauses-section').style.display = 'none';
+  document.getElementById('tenant-rights-section').style.display = 'none';
+
+  // Set a basic score view
+  document.getElementById('score-number').textContent = '—';
+  document.getElementById('score-severity-tag').textContent = 'Could not parse';
+  document.getElementById('score-severity-tag').style.background = 'rgba(124,58,237,0.15)';
+  document.getElementById('score-severity-tag').style.color = 'var(--primary-light)';
+  document.getElementById('score-severity-tag').style.border = '1px solid rgba(124,58,237,0.3)';
+
+  const badge = document.getElementById('verdict-badge');
+  badge.className = 'verdict-badge verdict-caution';
+  document.getElementById('verdict-icon').textContent = '📜';
+  document.getElementById('verdict-text').textContent = 'Raw Response';
+  document.getElementById('summary-text').textContent = 'The AI response could not be parsed into structured data. Please review the raw output below.';
+}
+
+// ───────── 3D TILT EFFECT ─────────
+function init3DTilt() {
+  const cards = document.querySelectorAll('.red-flag-card, .risk-score-card, .summary-verdict-card');
+
+  cards.forEach(card => {
+    card.addEventListener('mousemove', (e) => {
+      const rect = card.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const centerX = rect.width / 2;
+      const centerY = rect.height / 2;
+      const rotateX = ((y - centerY) / centerY) * -8;
+      const rotateY = ((x - centerX) / centerX) * 8;
+
+      card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
+    });
+
+    card.addEventListener('mouseleave', () => {
+      card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) scale3d(1, 1, 1)';
+    });
+  });
+}
+
+// ───────── ACCORDION ─────────
+function toggleAccordion(item) {
+  const isOpen = item.classList.contains('open');
+  // Close all
+  document.querySelectorAll('.missing-clause-item.open').forEach(el => el.classList.remove('open'));
+  // Toggle current
+  if (!isOpen) item.classList.add('open');
+}
+
+// ───────── SETTINGS ─────────
+function toggleSettings() {
+  const drawer = document.getElementById('settings-drawer');
+  const overlay = document.getElementById('settings-overlay');
+  const isOpen = drawer.classList.contains('open');
+
+  if (isOpen) {
+    drawer.classList.remove('open');
+    overlay.classList.remove('open');
+  } else {
+    drawer.classList.add('open');
+    overlay.classList.add('open');
+    // Load current key
+    const saved = localStorage.getItem('leasereader_api_key');
+    if (saved) {
+      document.getElementById('api-key-input').value = saved;
+    }
+  }
+}
+
+function toggleKeyVisibility() {
+  const input = document.getElementById('api-key-input');
+  const btn = document.getElementById('toggle-key-vis');
+  if (input.type === 'password') {
+    input.type = 'text';
+    btn.textContent = '🙈';
+  } else {
+    input.type = 'password';
+    btn.textContent = '👁';
+  }
+}
+
+function saveApiKey() {
+  const key = document.getElementById('api-key-input').value.trim();
+  if (!key) {
+    showToast('Please enter an API key.', 'error');
+    return;
+  }
+
+  localStorage.setItem('leasereader_api_key', key);
+  updateKeyStatus(true);
+  showToast('API key saved securely to your browser.', 'success');
+}
+
+function loadApiKey() {
+  const saved = localStorage.getItem('leasereader_api_key');
+  updateKeyStatus(!!saved);
+}
+
+function updateKeyStatus(saved) {
+  const status = document.getElementById('key-status');
+  if (saved) {
+    status.className = 'settings-key-status saved';
+    status.innerHTML = '<span>✓</span> API key saved';
+  } else {
+    status.className = 'settings-key-status unsaved';
+    status.innerHTML = '<span>⚠</span> No API key saved';
+  }
+}
+
+function clearAllData() {
+  localStorage.removeItem('leasereader_api_key');
+  updateKeyStatus(false);
+  document.getElementById('api-key-input').value = '';
+  showToast('All data cleared.', 'success');
+}
+
+// ───────── MODAL ─────────
+function closeModal(id) {
+  document.getElementById(id).classList.remove('active');
+}
+
+// ───────── LOADING ─────────
+function showLoading(show) {
+  const overlay = document.getElementById('loading-overlay');
+  if (show) {
+    overlay.classList.add('active');
+    // Reset steps
+    ['step-parse', 'step-send', 'step-analyse', 'step-render'].forEach(id => {
+      const el = document.getElementById(id);
+      el.className = 'loading-step';
+    });
+    updateLoadingStep('step-parse', 'active');
+  } else {
+    overlay.classList.remove('active');
+  }
+}
+
+function updateLoadingStep(stepId, status) {
+  const el = document.getElementById(stepId);
+  el.className = 'loading-step ' + status;
+  if (status === 'done') {
+    el.querySelector('.loading-step-icon').textContent = '✓';
+  }
+}
+
+// ───────── SHARE / COPY ─────────
+function copyReport() {
+  if (!analysisResult) {
+    showToast('No analysis to copy.', 'error');
+    return;
+  }
+
+  const r = analysisResult;
+  let text = '🏠 LEASEREADER ANALYSIS REPORT\n';
+  text += '═══════════════════════════════\n\n';
+  text += '📊 Risk Score: ' + r.riskScore + '/100\n';
+  text += '⚖ Verdict: ' + r.overallVerdict + '\n\n';
+  text += '📝 Summary:\n' + r.summary + '\n\n';
+
+  if (r.redFlags && r.redFlags.length > 0) {
+    text += '🚩 Red Flags:\n';
+    r.redFlags.forEach(f => {
+      text += '  • [' + f.severity.toUpperCase() + '] ' + f.title + ': ' + f.detail + '\n';
+    });
+    text += '\n';
+  }
+
+  if (r.missingClauses && r.missingClauses.length > 0) {
+    text += '📋 Missing Clauses:\n';
+    r.missingClauses.forEach(c => { text += '  • ' + c + '\n'; });
+    text += '\n';
+  }
+
+  if (r.tenantRights && r.tenantRights.length > 0) {
+    text += '⚖ Tenant Rights:\n';
+    r.tenantRights.forEach(t => { text += '  • ' + t + '\n'; });
+    text += '\n';
+  }
+
+  text += '⚠ Disclaimer: This is not legal advice. For reference only.\n';
+  text += 'Generated by LeaseReader — AI Rental Agreement Analyser';
+
+  navigator.clipboard.writeText(text).then(() => {
+    showToast('Report copied to clipboard!', 'success');
+  }).catch(() => {
+    showToast('Could not copy. Try selecting the text manually.', 'error');
+  });
+}
+
+function shareReport() {
+  if (navigator.share && analysisResult) {
+    navigator.share({
+      title: 'LeaseReader Analysis',
+      text: 'Risk Score: ' + analysisResult.riskScore + '/100 | Verdict: ' + analysisResult.overallVerdict + ' | ' + analysisResult.summary
+    }).catch(() => {
+      copyReport();
+    });
+  } else {
+    copyReport();
+  }
+}
+
+// ───────── RESET ─────────
+function resetApp() {
+  extractedText = '';
+  currentFile = null;
+  analysisResult = null;
+
+  document.getElementById('results-section').classList.remove('visible');
+  document.getElementById('hero-section').style.display = '';
+  document.getElementById('nav-new-btn').style.display = 'none';
+  document.getElementById('file-info').classList.remove('visible');
+  document.getElementById('file-input').value = '';
+  document.getElementById('paste-textarea').value = '';
+
+  // Reset score ring
+  document.getElementById('score-ring-fill').setAttribute('stroke-dasharray', '0 534');
+
+  // Reset reveal classes for re-animation
+  document.querySelectorAll('.reveal.visible').forEach(el => el.classList.remove('visible'));
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ───────── TOAST ─────────
+function showToast(message, type = 'info') {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = 'toast toast-' + type;
+
+  const icons = { error: '❌', success: '✅', info: 'ℹ️' };
+  toast.innerHTML = `<span>${icons[type] || 'ℹ️'}</span><span>${escapeHTML(message)}</span>`;
+
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.classList.add('toast-exit');
+    setTimeout(() => toast.remove(), 300);
+  }, 4000);
+}
+
+// ───────── UTILS ─────────
+function escapeHTML(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+</script>
+</body>
+</html>
